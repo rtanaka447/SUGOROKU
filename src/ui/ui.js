@@ -4,7 +4,7 @@ import {
   getState, applyEvent, endTurn, applyEffectMultiplier, getEffectCutinText,
   setCanRoll, setCanJudgeDice
 } from '../state/gameState.js';
-import { setPiece, getPiece, clearPieces } from '../utils/pieceRegistry.js';
+import { setPiece, getPiece, clearPieces } from '../utils/pieceRegistry.ts';
 import { movePieceAlongPath } from "../core/pathMotion.js";
 import { updateCellPositions } from '../board/board.js';
 import { fadeVolume, playBGM, playEffect2xCutinSound, } from "../sounds/bgmManager.js";
