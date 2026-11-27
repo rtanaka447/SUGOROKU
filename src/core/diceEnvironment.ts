@@ -1,6 +1,22 @@
-import { createDice } from './dicePhysics.js';
+import { createDice, type DiceBodyData } from './dicePhysics.ts';
 
-export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodies, diceObjects }) {
+declare const THREE: any;
+declare const Ammo: any;
+
+export interface DiceEnvironmentOptions {
+  canvas: HTMLCanvasElement;
+  loader: any;
+  physicsWorld: any;
+  rigidBodies: DiceBodyData[];
+  diceObjects: DiceBodyData[];
+}
+
+export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodies, diceObjects }: DiceEnvironmentOptions): {
+  renderer: any;
+  scene: any;
+  camera: any;
+  rigidBodies: DiceBodyData[];
+} | undefined {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -47,7 +63,7 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
   texture.needsUpdate = true;
 
   //お椀形状の作成
-  const points = [];
+  const points: any[] = [];
   for (let i = 0; i <= 20; i++) {
     const angle = (i / 40) * Math.PI; // 0〜π/2
     const radius = Math.sin(angle) * 5; // 底が狭く、上が広い
@@ -79,7 +95,7 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
 
   const indices = bowlGeometry.index.array;
 
-  function triangleArea(a, b, c) {
+  function triangleArea(a: number[], b: number[], c: number[]): number {
     const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const cross = [
@@ -97,9 +113,9 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
     const idx1 = indices[i + 1] * 3;
     const idx2 = indices[i + 2] * 3;
 
-    const v0arr = [vertices[idx0], vertices[idx0 + 1], vertices[idx0 + 2]];
-    const v1arr = [vertices[idx1], vertices[idx1 + 1], vertices[idx1 + 2]];
-    const v2arr = [vertices[idx2], vertices[idx2 + 1], vertices[idx2 + 2]];
+    const v0arr: [number, number, number] = [vertices[idx0], vertices[idx0 + 1], vertices[idx0 + 2]];
+    const v1arr: [number, number, number] = [vertices[idx1], vertices[idx1 + 1], vertices[idx1 + 2]];
+    const v2arr: [number, number, number] = [vertices[idx2], vertices[idx2 + 1], vertices[idx2 + 2]];
 
     if (![...v0arr, ...v1arr, ...v2arr].every(isValid)) {
       console.error(`❌ Invalid triangle at ${i / 3}`, { v0arr, v1arr, v2arr });
@@ -135,7 +151,11 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
   return { scene, camera, renderer, rigidBodies };
 }
 
-export function loadDiceFace(path, loader) {
+interface TextureLoaderLike {
+  load(path: string): any;
+}
+
+export function loadDiceFace(path: string, loader: TextureLoaderLike): any {
   const texture = loader.load(path);
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -149,6 +169,6 @@ export function loadDiceFace(path, loader) {
   });
 }
 
-function isValid(v) {
+function isValid(v: number): boolean {
   return Number.isFinite(v) && !Number.isNaN(v);
 }

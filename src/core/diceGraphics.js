@@ -1,4 +1,4 @@
-import { createDiceEnvironment } from './diceEnvironment.js';
+import { createDiceEnvironment } from './diceEnvironment.ts';
 import { setupDiceController } from './diceController.js';
 
 export function init3DDice({

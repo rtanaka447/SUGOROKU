@@ -1,8 +1,20 @@
-import { loadDiceFace } from './diceEnvironment.js';
+import { loadDiceFace } from './diceEnvironment.ts';
 import { RoundedBoxGeometry } from '../libs/three/geometries/RoundedBoxGeometry.js';
 
+declare const THREE: any;
+declare const Ammo: any;
+
+export interface DiceBodyData {
+  mesh: any;
+  body: any;
+  _rolled: boolean;
+  _stopped: boolean;
+  _value: number;
+  id: number;
+}
+
 // サイコロを物理オブジェクトとして登録
-export function createDice(scene, physicsWorld, loader) {
+export function createDice(scene: { add(object: any): void }, physicsWorld: { addRigidBody(body: any): void }, loader: any): DiceBodyData {
   const size = 1;
   const diceGeometry = new RoundedBoxGeometry(size, size, size, 4, 0.2);
   const diceMaterials = [
@@ -30,7 +42,7 @@ export function createDice(scene, physicsWorld, loader) {
   const diceBody = new Ammo.btRigidBody(rbInfo);
   diceBody.setRestitution(0.9); // 反発係数
   
-  const diceData = {};
+  const diceData = {} as DiceBodyData;
   diceBody.setUserPointer(diceData);
 
   physicsWorld.addRigidBody(diceBody);
@@ -48,7 +60,18 @@ export function createDice(scene, physicsWorld, loader) {
 }
 
 // サイコロの静止判定
-export function isDiceStopped(diceBody) {
+interface AmmoVector3Like {
+  x(): number;
+  y(): number;
+  z(): number;
+}
+
+interface AmmoRigidBodyLike {
+  getLinearVelocity(): AmmoVector3Like;
+  getAngularVelocity(): AmmoVector3Like;
+}
+
+export function isDiceStopped(diceBody: AmmoRigidBodyLike): boolean {
   const linear = diceBody.getLinearVelocity();
   const angular = diceBody.getAngularVelocity();
 

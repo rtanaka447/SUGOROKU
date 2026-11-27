@@ -1,4 +1,4 @@
-import { isDiceStopped } from './dicePhysics.js';
+import { isDiceStopped } from './dicePhysics.ts';
 import { getDiceValueFromRotation } from './diceLogic.ts';
 import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState } from '../state/gameState.js';
 import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.js';
