@@ -7,7 +7,7 @@ import { getState, setCanRoll, setCanJudgeDice, setCurrentPlayer, getCurrentPlay
   setPlayers, getPlayers, assignEventsToCells, logEventDistribution, addPlayer,
   removePlayer, getTurnOrder, setTurnOrder, getPieces
 } from './state/gameState.js';
-import { resizeCanvasToFit } from './utils/canvasUtils.js';
+import { resizeCanvasToFit } from './utils/canvasUtils.ts';
 import { generateBoard, updateCellPositions } from './board/board.js';
 import { updateGrabbedDice } from './core/diceController.js';
 import { playBGM } from "./sounds/bgmManager.js";
