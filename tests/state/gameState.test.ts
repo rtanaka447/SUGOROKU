@@ -4,6 +4,7 @@ import {
   applyEvent,
   getPlayers,
   getState,
+  getPlayerDiceCount,
   getTurnOrder,
   setCurrentPlayer,
   setPlayers,
@@ -49,5 +50,16 @@ describe('player state', () => {
     applyEvent(player, '次ターン\nサイコロ2個');
 
     expect(player.diceBonus).toBe(1);
+  });
+
+  it('returns one base die plus the player bonus', () => {
+    const player = getPlayers()[0];
+    player.diceBonus = 2;
+
+    expect(getPlayerDiceCount(player)).toBe(3);
+  });
+
+  it('returns one die when there is no player', () => {
+    expect(getPlayerDiceCount(null)).toBe(1);
   });
 });

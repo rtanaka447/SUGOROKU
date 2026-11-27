@@ -1,6 +1,6 @@
 import { isDiceStopped } from './dicePhysics.js';
 import { getDiceValueFromRotation } from './diceLogic.js';
-import { setCanJudgeDice, getCurrentPlayer, getState } from '../state/gameState.js';
+import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState } from '../state/gameState.js';
 import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.js';
 
 let hasEmittedTotal = false;
@@ -273,8 +273,7 @@ function getHoldDuration(swipePath) {
 
 // grabbedDice を更新して表示・非表示を切り替える関数
 export function updateGrabbedDice(rigidBodies, getCurrentPlayer) {
-  const currentPlayer = getCurrentPlayer();
-  const diceCount = 1 + (currentPlayer?.diceBonus ?? 0);
+  const diceCount = getPlayerDiceCount(getCurrentPlayer());
 
   grabbedDice = rigidBodies.slice(0, diceCount);
 

@@ -65,6 +65,10 @@ export function getCurrentPlayer(): Player | null {
   return null; // 全員削除されていた場合
 }
 
+export function getPlayerDiceCount(player: Player | null): number {
+  return 1 + (player?.diceBonus ?? 0);
+}
+
 
 export function setPlayers(playerList: Player[]): void {
   state.players = playerList;
