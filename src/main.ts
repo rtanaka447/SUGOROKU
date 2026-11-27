@@ -15,6 +15,7 @@ import type { Player } from "./state/gameState.ts";
 import type { DiceBodyData } from "./core/dicePhysics.ts";
 import { requiredButton, requiredCanvas, requiredElement, requiredInput, requiredSelect } from "./utils/dom.ts";
 import { createPlayerInputRow, shuffle, showPieceSelectionPopup } from "./ui/playerSelection.ts";
+import { TextureLoader } from "./libs/three/build/three.module.js";
 
 let usedPieceIds = new Set<number>();
 let selectedPieces: Array<number | null> = [];
@@ -27,7 +28,6 @@ let svg: SVGSVGElement;
 const MAX_CELL_INDEX = 30;
 
 export async function startGameApp() {
-  const THREE = window.THREE;
   const gameScreen = requiredElement("gameScreen");
   setCanJudgeDice(false);
   setCanRoll(false);
@@ -41,7 +41,7 @@ export async function startGameApp() {
 
   // プレイ画面の要素を取得
   const resultElement = requiredElement("dice-result");
-  const loader = new THREE.TextureLoader();
+  const loader = new TextureLoader();
   const canvas = requiredCanvas("threeCanvas");
   type DiceGraphics = ReturnType<typeof init3DDice>;
   let scene: DiceGraphics["scene"];

@@ -1,5 +1,4 @@
-const BoxGeometry = THREE.BoxGeometry;
-const Vector3 = THREE.Vector3;
+import { BoxGeometry, Vector3 } from "../build/three.module.js";
 
 const _tempNormal = new Vector3();
 

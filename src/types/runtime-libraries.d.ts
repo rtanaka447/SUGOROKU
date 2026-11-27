@@ -1,8 +1,6 @@
 import type * as Three from "three";
 
 declare global {
-  const THREE: typeof Three;
-
   interface AmmoVector3 {
     x(): number;
     y(): number;
@@ -109,7 +107,6 @@ declare global {
   const Ammo: AmmoApi;
 
   interface Window {
-    THREE: typeof Three;
     Ammo: unknown;
     currentEventType: string | null;
   }

@@ -1,19 +1,13 @@
-// @ts-expect-error The vendored Three.js bundle does not include declaration files.
-import * as THREE from './libs/three/build/three.module.js';
-
 declare global {
   interface ImportMeta {
     readonly env: { readonly BASE_URL: string };
   }
 
   interface Window {
-    THREE: typeof import('three');
     Ammo: unknown;
     currentEventType: string | null;
   }
 }
-
-window.THREE = THREE as unknown as typeof import('three');
 
 function loadAmmoScript(): Promise<AmmoFactory> {
   return new Promise<AmmoFactory>((resolve, reject) => {

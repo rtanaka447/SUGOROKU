@@ -1,6 +1,7 @@
 import { loadDiceFace } from './diceEnvironment.ts';
 import { RoundedBoxGeometry } from '../libs/three/geometries/RoundedBoxGeometry.js';
 import type * as ThreeTypes from "three";
+import { Mesh } from "../libs/three/build/three.module.js";
 
 export interface DiceBodyData {
   mesh: ThreeTypes.Mesh;
@@ -23,7 +24,7 @@ export function createDice(scene: ThreeTypes.Scene, physicsWorld: AmmoDynamicsWo
     loadDiceFace("images/dice2.png", loader),
     loadDiceFace("images/dice5.png", loader)
   ]; // 画像付き材質
-  const mesh = new THREE.Mesh(diceGeometry, diceMaterials);
+  const mesh = new Mesh(diceGeometry, diceMaterials);
   scene.add(mesh);
 
   const shape = new Ammo.btBoxShape(new Ammo.btVector3(size / 2, size / 2, size / 2));

@@ -1,5 +1,10 @@
 import { createDice, type DiceBodyData } from './dicePhysics.ts';
 import type * as ThreeTypes from "three";
+import {
+  AmbientLight, ClampToEdgeWrapping, DoubleSide, LatheGeometry, Mesh,
+  MeshStandardMaterial, PerspectiveCamera, PointLight, Scene, SpotLight,
+  Vector2, WebGLRenderer
+} from "../libs/three/build/three.module.js";
 
 export interface DiceEnvironmentOptions {
   canvas: HTMLCanvasElement;
@@ -15,14 +20,14 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
   camera: ThreeTypes.PerspectiveCamera;
   rigidBodies: DiceBodyData[];
 } | undefined {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   renderer.setClearColor(0x000000, 1); // 黒背景、不透明
 
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(90, (width / 2) / height, 0.1, 1000);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(90, (width / 2) / height, 0.1, 1000);
   camera.position.set(0, 12, 0);
   camera.lookAt(0, 0, 0);
   camera.up.set(0, 0, -1);
@@ -43,20 +48,20 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
     diceObjects.push(diceData);
   }
 
-  const light = new THREE.PointLight(0xffffff, 2);
+  const light = new PointLight(0xffffff, 2);
   light.position.set(0, 10, 0);
   scene.add(light);
-  scene.add(new THREE.AmbientLight(0xffffff, 3));
+  scene.add(new AmbientLight(0xffffff, 3));
 
-  const spot = new THREE.SpotLight(0xffffff, 100, 150, Math.PI / 3, 2);
+  const spot = new SpotLight(0xffffff, 100, 150, Math.PI / 3, 2);
   spot.position.set(7, 10, 7); // 斜め上から照らす
   spot.target.position.set(-5, 0, -5); 
   scene.add(spot);
   scene.add(spot.target);
 
   const texture = loader.load("images/bowl_texture.png");
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.wrapS = ClampToEdgeWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
   texture.center.set(0.5, 0.5);
   texture.needsUpdate = true;
 
@@ -66,21 +71,21 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
     const angle = (i / 40) * Math.PI; // 0〜π/2
     const radius = Math.sin(angle) * 5; // 底が狭く、上が広い
     const y = 5 - Math.cos(angle) * 5;      // 深さ方向
-    points.push(new THREE.Vector2(radius, y));
+    points.push(new Vector2(radius, y));
   }
 
 
-  const bowlGeometry = new THREE.LatheGeometry(points, 64);
-  const bowlMaterial = new THREE.MeshStandardMaterial({
+  const bowlGeometry = new LatheGeometry(points, 64);
+  const bowlMaterial = new MeshStandardMaterial({
     map: texture,
     roughness: 0.35,
     metalness: 0.7,
-    side: THREE.DoubleSide
+    side: DoubleSide
   });
   bowlGeometry.scale(1, 1, -1);
   bowlGeometry.computeVertexNormals();
 
-  const bowl = new THREE.Mesh(bowlGeometry, bowlMaterial);
+  const bowl = new Mesh(bowlGeometry, bowlMaterial);
   scene.add(bowl);
 
   const triangleMesh = new Ammo.btTriangleMesh();
@@ -155,12 +160,12 @@ interface TextureLoaderLike {
 
 export function loadDiceFace(path: string, loader: TextureLoaderLike): ThreeTypes.MeshStandardMaterial {
   const texture = loader.load(path);
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.wrapS = ClampToEdgeWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
   texture.center.set(0.5, 0.5);
   texture.rotation = 0;
   texture.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({
+  return new MeshStandardMaterial({
     map: texture,
     roughness: 0.4,      // やや光沢あり
     metalness: 0.1       // 環境光を反射

@@ -3,6 +3,7 @@ import { getDiceValueFromRotation } from './diceLogic.ts';
 import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState, type Player } from '../state/gameState.ts';
 import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.ts';
 import type * as ThreeTypes from "three";
+import { Plane, Raycaster, Vector2, Vector3 } from "../libs/three/build/three.module.js";
 
 interface MutableBooleanRef { value: boolean }
 interface PointerSample { x: number; y: number; t: number }
@@ -41,8 +42,8 @@ export function setupDiceController({
   physicsWorld, rigidBodies,
   canRollRef, canJudgeDiceRef, onPointerRelease, isDraggingRef
 }: DiceControllerOptions): void {
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
   let swipePath: PointerSample[] = [];
   let diceStopped = false;
 
@@ -71,8 +72,8 @@ export function setupDiceController({
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -5);
-    const intersectPoint = new THREE.Vector3();
+    const plane = new Plane(new Vector3(0, 1, 0), -5);
+    const intersectPoint = new Vector3();
     raycaster.ray.intersectPlane(plane, intersectPoint);
 
     grabCenter = intersectPoint.clone();
@@ -123,8 +124,8 @@ export function setupDiceController({
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -5);
-    const intersectPoint = new THREE.Vector3();
+    const plane = new Plane(new Vector3(0, 1, 0), -5);
+    const intersectPoint = new Vector3();
     raycaster.ray.intersectPlane(plane, intersectPoint);
 
     if (grabCenter) {
@@ -271,7 +272,7 @@ export function setupDiceController({
     isDraggingRef.value = false;
     canRollRef.value = false;
 
-    const pointer = new THREE.Vector2(
+    const pointer = new Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -307,7 +308,7 @@ export function updateGrabbedDice(
   grabbedDice = rigidBodies.slice(0, diceCount);
 
   // お椀の中心（あなたの環境に合わせて調整）
-  const bowlCenter = new THREE.Vector3(0, 2.5, 0);
+  const bowlCenter = new Vector3(0, 2.5, 0);
 
   for (let i = previousDiceCount; i < diceCount; i++) {
     const obj = grabbedDice[i];
@@ -319,7 +320,7 @@ export function updateGrabbedDice(
 
     // 新しく増えたサイコロだけ適当な位置に置く（お椀の中）
     const pos = bowlCenter.clone().add(
-      new THREE.Vector3(0, 1.2, 0)
+      new Vector3(0, 1.2, 0)
     );
 
     obj.mesh.position.copy(pos);
