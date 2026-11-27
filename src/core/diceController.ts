@@ -1,11 +1,38 @@
-import { isDiceStopped } from './dicePhysics.ts';
+import { isDiceStopped, type DiceBodyData } from './dicePhysics.ts';
 import { getDiceValueFromRotation } from './diceLogic.ts';
-import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState } from '../state/gameState.js';
-import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.js';
+import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState, type Player } from '../state/gameState.ts';
+import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.ts';
+
+declare const THREE: any;
+declare const Ammo: any;
+
+interface MutableBooleanRef { value: boolean }
+interface PointerSample { x: number; y: number; t: number }
+interface DiceControllerOptions {
+  canvas: HTMLCanvasElement;
+  scene: any;
+  camera: any;
+  renderer: any;
+  physicsWorld: any;
+  rigidBodies: DiceBodyData[];
+  diceObjects: DiceBodyData[];
+  canRollRef: MutableBooleanRef;
+  canJudgeDiceRef: MutableBooleanRef;
+  onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: any }) => void;
+  isDraggingRef: MutableBooleanRef;
+}
+interface DiceFrameOptions {
+  physicsWorld: any;
+  scene: any;
+  camera: any;
+  renderer: any;
+  canJudgeDiceRef: MutableBooleanRef;
+  onDiceStop?: (value: number) => void;
+}
 
 let hasEmittedTotal = false;
-let grabCenter = null; // 円の中心（THREE.Vector3）
-let grabbedDice = []; // 操作対象サイコロ
+let grabCenter: any = null; // 円の中心（THREE.Vector3）
+let grabbedDice: DiceBodyData[] = []; // 操作対象サイコロ
 let isHolding = false;
 let previousDiceCount = 0;
 const tmpTrans = new Ammo.btTransform();
@@ -14,10 +41,10 @@ export function setupDiceController({
   canvas, scene, camera, renderer,
   physicsWorld, rigidBodies,
   canRollRef, canJudgeDiceRef, onPointerRelease, isDraggingRef
-}) {
+}: DiceControllerOptions): void {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let swipePath = [];
+  let swipePath: PointerSample[] = [];
   let diceStopped = false;
 
   canvas.addEventListener("pointerdown", (event) => {
@@ -55,11 +82,11 @@ export function setupDiceController({
     const layout = getSpecialLayout(grabbedDice.length, 0.8);
 
     grabbedDice.forEach((obj, i) => {
-      let px, pz;
+      let px: number, pz: number;
 
       if (layout) {
         //  特別配置
-        [px, pz] = layout[i];
+        [px, pz] = layout[i]!;
       } else {
         // フォールバック：円形
         const angle = (i / grabbedDice.length) * Math.PI * 2;
@@ -108,11 +135,11 @@ export function setupDiceController({
     const layout = getSpecialLayout(grabbedDice.length, 0.8);
 
     grabbedDice.forEach((obj, i) => {
-      let px, pz;
+      let px: number, pz: number;
 
       if (layout) {
         //  特別配置
-        [px, pz] = layout[i];
+        [px, pz] = layout[i]!;
       } else {
         // フォールバック：円形
         const angle = (i / grabbedDice.length) * Math.PI * 2;
@@ -251,8 +278,8 @@ export function setupDiceController({
     );
 
     if (onPointerRelease) {
-      const dx = swipePath.length >= 6 ? swipePath.at(-1).x - swipePath.at(-6).x : 0;
-      const dy = swipePath.length >= 6 ? swipePath.at(-1).y - swipePath.at(-6).y : 0;
+      const dx = swipePath.length >= 6 ? swipePath.at(-1)!.x - swipePath.at(-6)!.x : 0;
+      const dy = swipePath.length >= 6 ? swipePath.at(-1)!.y - swipePath.at(-6)!.y : 0;
 
       const holdDuration = getHoldDuration(swipePath);
       const isSwipe = swipePath.length >= 6 && holdDuration < 200;
@@ -263,16 +290,19 @@ export function setupDiceController({
   });
 }
 
-function getHoldDuration(swipePath) {
+function getHoldDuration(swipePath: PointerSample[]): number {
   if (swipePath.length < 2) return 0;
 
-  const last = swipePath.at(-1);
+  const last = swipePath.at(-1)!;
 
   return performance.now() - last.t;
 }
 
 // grabbedDice を更新して表示・非表示を切り替える関数
-export function updateGrabbedDice(rigidBodies, getCurrentPlayer) {
+export function updateGrabbedDice(
+  rigidBodies: DiceBodyData[],
+  getCurrentPlayer: () => Player | null
+): DiceBodyData[] {
   const diceCount = getPlayerDiceCount(getCurrentPlayer());
 
   grabbedDice = rigidBodies.slice(0, diceCount);
@@ -339,7 +369,7 @@ export function updateGrabbedDice(rigidBodies, getCurrentPlayer) {
 export function updateDiceFrame({
   physicsWorld, scene, camera, renderer,
   canJudgeDiceRef, onDiceStop
-}) {
+}: DiceFrameOptions): void {
   physicsWorld.stepSimulation(1 / 60, 10);
 
   // サイコロの位置・回転を mesh に反映
@@ -394,8 +424,8 @@ export function updateDiceFrame({
 }
 
 // サイコロの配置座標
-function getSpecialLayout(count, d) {
-  const pos = [];
+function getSpecialLayout(count: number, d: number): [number, number][] | null {
+  const pos: [number, number][] = [];
 
   switch (count) {
     case 1:
@@ -426,8 +456,8 @@ function getSpecialLayout(count, d) {
 
     case 9: {
       const grid = [-d * 2, 0, d * 2];
-      for (let x of grid) {
-        for (let z of grid) {
+      for (const x of grid) {
+        for (const z of grid) {
           pos.push([x, z]);
         }
       }

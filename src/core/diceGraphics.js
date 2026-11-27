@@ -1,5 +1,5 @@
 import { createDiceEnvironment } from './diceEnvironment.ts';
-import { setupDiceController } from './diceController.js';
+import { setupDiceController } from './diceController.ts';
 
 export function init3DDice({
   canvas,

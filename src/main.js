@@ -9,7 +9,7 @@ import { getState, setCanRoll, setCanJudgeDice, setCurrentPlayer, getCurrentPlay
 } from './state/gameState.js';
 import { resizeCanvasToFit } from './utils/canvasUtils.ts';
 import { generateBoard, updateCellPositions } from './board/board.ts';
-import { updateGrabbedDice } from './core/diceController.js';
+import { updateGrabbedDice } from './core/diceController.ts';
 import { playBGM } from "./sounds/bgmManager.ts";
 
 let usedPieceIds = new Set();

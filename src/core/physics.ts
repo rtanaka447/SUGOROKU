@@ -1,11 +1,15 @@
-import { updateDiceFrame } from "./diceController.js";
-export let activeThrownDice = null;
+import { updateDiceFrame } from "./diceController.ts";
+import type { DiceBodyData } from './dicePhysics.ts';
+
+declare const Ammo: any;
+
+export let activeThrownDice: number | null = null;
 
 let lastHitTime = 0; // ★ 連続再生防止のクールダウン
 let isFirstHit = true;
-const activeCollisions = new Set();
+const activeCollisions = new Set<number>();
 
-function playDiceHit(relativeSpeed) {
+function playDiceHit(relativeSpeed: number): void {
   const now = performance.now();
   if (now - lastHitTime < 80) return; // 50ms以内は無視
   lastHitTime = now;
@@ -24,7 +28,7 @@ function playDiceHit(relativeSpeed) {
   sound.play();
 }
 
-export function rollDicePhysics(diceBody, power = 10) {
+export function rollDicePhysics(diceBody: any, power = 10): void {
   diceBody.activate();
   const force = new Ammo.btVector3(
     (Math.random() - 0.5) * power,
@@ -41,14 +45,14 @@ export function rollDicePhysics(diceBody, power = 10) {
   diceBody.setAngularVelocity(torque);
 }
 
-export function disableDicePhysics(obj, physicsWorld) {
+export function disableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: any): void {
   try {
     physicsWorld.removeRigidBody(obj.body);
   } catch (e) {
     console.warn("disableDicePhysics error:", e);
   }
 }
-export function enableDicePhysics(obj, physicsWorld) {
+export function enableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: any): void {
   try {
     physicsWorld.addRigidBody(obj.body);
   } catch (e) {
@@ -57,7 +61,7 @@ export function enableDicePhysics(obj, physicsWorld) {
 }
 
 // 物理世界を作る
-export function initPhysics() {
+export function initPhysics(): { physicsWorld: any; groundBody: any } {
   const collisionConfig = new Ammo.btDefaultCollisionConfiguration();
   const dispatcher = new Ammo.btCollisionDispatcher(collisionConfig);
   const broadphase = new Ammo.btDbvtBroadphase();
@@ -85,7 +89,15 @@ export function initPhysics() {
 let firstFrame = true;
 
 // 毎フレーム物理演算を更新
-export function animate(renderer, scene, camera, physicsWorld, onDiceStop, canJudgeDiceRef, rigidBodies) {
+export function animate(
+  renderer: any,
+  scene: any,
+  camera: any,
+  physicsWorld: any,
+  onDiceStop: ((value: number) => void) | undefined,
+  canJudgeDiceRef: { value: boolean },
+  rigidBodies: DiceBodyData[]
+): void {
   function loop() {
     requestAnimationFrame(loop);
 
@@ -112,7 +124,7 @@ export function animate(renderer, scene, camera, physicsWorld, onDiceStop, canJu
     // ★ 衝突チェック
     const dispatcher = physicsWorld.getDispatcher();
     const numManifolds = dispatcher.getNumManifolds();
-    const currentFrameHits = new Set();
+    const currentFrameHits = new Set<number>();
 
     for (let i = 0; i < numManifolds; i++) {
       const contactManifold = dispatcher.getManifoldByIndexInternal(i);
@@ -167,7 +179,7 @@ export function animate(renderer, scene, camera, physicsWorld, onDiceStop, canJu
   loop(); // ← 毎フレーム更新開始
 }
 
-export function setActiveThrownDice(id) {
+export function setActiveThrownDice(id: number): void {
   activeThrownDice = id;
   isFirstHit = true;
 }

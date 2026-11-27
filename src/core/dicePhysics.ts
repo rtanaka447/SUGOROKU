@@ -9,7 +9,7 @@ export interface DiceBodyData {
   body: any;
   _rolled: boolean;
   _stopped: boolean;
-  _value: number;
+  _value: number | null;
   id: number;
 }
 
