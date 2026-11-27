@@ -18,6 +18,7 @@ interface DiceControllerOptions {
   diceObjects: DiceBodyData[];
   canRollRef: MutableBooleanRef;
   canJudgeDiceRef: MutableBooleanRef;
+  onDiceStop?: (value: number) => void;
   onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: any }) => void;
   isDraggingRef: MutableBooleanRef;
 }

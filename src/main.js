@@ -1,5 +1,5 @@
 import { initPhysics, animate } from './core/physics.js';
-import { init3DDice } from './core/diceGraphics.js';
+import { init3DDice } from './core/diceGraphics.ts';
 import { setupPlayers, updateTurnDisplay, movePlayer, showBowlArea, hideBowlArea,
   showDiceResult, showNameBubble, handleRemovePlayer, updatePreview, showHankiResultPopup
 } from './ui/ui.js';
