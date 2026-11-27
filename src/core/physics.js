@@ -10,7 +10,7 @@ function playDiceHit(relativeSpeed) {
   if (now - lastHitTime < 80) return; // 50ms以内は無視
   lastHitTime = now;
 
-  const sound = new Audio("src/sounds/dice_hit.mp3");
+  const sound = new Audio("sounds/dice_hit.mp3");
   // ★ 相対速度を音量に変換
   const maxSpeed = 5; // 調整可能
   let volume = relativeSpeed / maxSpeed;

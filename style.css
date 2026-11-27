@@ -255,7 +255,7 @@ body {
 }
 
 .card-front {
-  background-image: url('./images/card.webp'); /* 共通セル画像 */
+  background-image: url('/images/card.webp'); /* 共通セル画像 */
   background-size: cover;
   background-position: center;
   border-radius: 9% / 6%;
@@ -331,7 +331,7 @@ svg {
   position: absolute;
   width: clamp(50px, 10vw, 120px);
   aspect-ratio: 2 / 3;
-  background-image: url('./images/card.webp');
+  background-image: url('/images/card.webp');
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -572,7 +572,7 @@ svg {
   left: -3%;
   width: 106%;
   height: 103%;
-  background: url("./images/curtain.png") center no-repeat;
+  background: url("/images/curtain.png") center no-repeat;
   background-size: 100% 100%;
   z-index: 999;
 }

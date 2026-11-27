@@ -121,30 +121,7 @@
   </div>
 
 <!-- JavaScriptを読み込む -->
-<script src="./src/libs/ammo/ammo.wasm.js"></script>
-<script>
-  Ammo().then(function(AmmoLib) {
-    window.Ammo = AmmoLib;
-
-    import('./src/libs/three/build/three.module.js').then(THREE => {
-      window.THREE = THREE;
-
-      // DOM がすでに読み込まれているか確認
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', async () => {
-          const { startGameApp } = await import('./src/main.js?v=20260215'); // ver.(1/2か所目)
-          startGameApp();
-        });
-      } else {
-        // すでに読み込み済みなら即実行
-        (async () => {
-          const { startGameApp } = await import('./src/main.js?v=20260215'); // ver.(2/2か所目)
-          startGameApp();
-        })();
-      }
-    });
-  });
-</script>
+<script type="module" src="./src/bootstrap.js"></script>
 
 </body>
 </html>

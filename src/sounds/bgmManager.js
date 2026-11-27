@@ -1,4 +1,4 @@
-const bgm = new Audio("src/sounds/bgm.wav");
+const bgm = new Audio("sounds/bgm.wav");
 bgm.loop = true;
 bgm.volume = 0.4;
 
@@ -21,7 +21,7 @@ export function fadeVolume(target) {
   }, duration / steps);
 }
 
-const effect2xSound = new Audio("src/sounds/effect2x.mp3");
+const effect2xSound = new Audio("sounds/effect2x.mp3");
 
 export function playEffect2xCutinSound() {
   effect2xSound.currentTime = 0;
