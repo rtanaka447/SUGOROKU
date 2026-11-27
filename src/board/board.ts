@@ -1,9 +1,18 @@
-export function generateBoard(maxIndex) {
-  const board = document.getElementById('board');
+export interface CellPosition {
+  cx: number;
+  cy: number;
+}
+
+export function generateBoard(maxIndex: number): {
+  cells: HTMLDivElement[];
+  board: HTMLElement;
+  svg: SVGSVGElement;
+} {
+  const board = document.getElementById('board')!;
   board.innerHTML = '';
 
   // SVGレイヤーがなければ追加
-  let svg = document.getElementById('pathLayer');
+  let svg = document.getElementById('pathLayer') as unknown as SVGSVGElement | null;
   if (!svg) {
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("id", "pathLayer");
@@ -16,7 +25,7 @@ export function generateBoard(maxIndex) {
     board.appendChild(svg);
   }
 
-  const cells = [];  
+  const cells: HTMLDivElement[] = [];
 
   // スタートセルを追加（index = "start"）
   const startCell = document.createElement('div');
@@ -36,7 +45,7 @@ export function generateBoard(maxIndex) {
   for (let i = 0; i <= maxIndex; i++) {
     const cell = document.createElement('div');
     cell.className = 'cell';
-    cell.dataset.index = i;
+    cell.dataset.index = String(i);
     board.appendChild(cell);
     cells.push(cell);
   }
@@ -54,14 +63,18 @@ export function generateBoard(maxIndex) {
 }
 
 // サイズに応じた位置を設定する関数
-export function updateCellPositions(cells, board, svg){
+export function updateCellPositions(
+  cells: HTMLElement[],
+  board: HTMLElement,
+  svg: SVGSVGElement
+): { positions: CellPosition[]; paths: SVGPathElement[] } {
   svg.innerHTML = ''; // 前回の線をクリア
 
-  const positions = [];
+  const positions: CellPosition[] = [];
 
   const sampleCell = Array.from(cells).find(c => !c.classList.contains("start"));
-  const cellWidth = sampleCell.offsetWidth;
-  const cellHeight = sampleCell.offsetHeight;
+  const cellWidth = sampleCell!.offsetWidth;
+  const cellHeight = sampleCell!.offsetHeight;
   const boardWidth = board.clientWidth;
 
   cells.forEach((cell, i) => {
@@ -124,7 +137,7 @@ export function updateCellPositions(cells, board, svg){
     positions.push({ cx, cy });
   });
 
-  const paths = [];
+  const paths: SVGPathElement[] = [];
 
   // 道を描く（次のcellがあれば）
   for (let i = 1; i < positions.length; i++) {
@@ -141,13 +154,13 @@ export function updateCellPositions(cells, board, svg){
       const sweep = (i - 1) % 6 === 2 ? 1 : 0;
       outline.setAttribute("d", `M ${x1} ${y1} A ${radius} ${radius} 0 0 ${sweep} ${x2} ${y2}`);
     } else {
-      outline.setAttribute("x1", x1);
-      outline.setAttribute("y1", y1);
-      outline.setAttribute("x2", x2);
-      outline.setAttribute("y2", y2);
+      outline.setAttribute("x1", String(x1));
+      outline.setAttribute("y1", String(y1));
+      outline.setAttribute("x2", String(x2));
+      outline.setAttribute("y2", String(y2));
     }
     outline.setAttribute("stroke", "#000000"); // 色
-    outline.setAttribute("stroke-width", cellWidth / 2); // 線幅
+    outline.setAttribute("stroke-width", String(cellWidth / 2)); // 線幅
     outline.setAttribute("stroke-linecap", "round");
     outline.setAttribute("fill", "none");  svg.appendChild(outline);
 
@@ -161,17 +174,17 @@ export function updateCellPositions(cells, board, svg){
       path.setAttribute("d", `M ${x1} ${y1} L ${x2} ${y2}`);
     }
     path.setAttribute("stroke", "#f4c542ff"); // 色
-    path.setAttribute("stroke-width", cellWidth / 2 * 0.8); // 線幅
+    path.setAttribute("stroke-width", String(cellWidth / 2 * 0.8)); // 線幅
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("fill", "none");
     svg.appendChild(path);
     paths.push(path);
   }
   // スクロール限界を最後のセルに合わせて制限
-  const lastCell = cells[cells.length - 1];
+  const lastCell = cells[cells.length - 1]!;
   const cellBottom = parseFloat(lastCell.style.top) + lastCell.offsetHeight;
 
-  let spacer = document.getElementById("boardSpacer");
+  let spacer = document.getElementById("boardSpacer") as HTMLDivElement | null;
   if (!spacer) {
     spacer = document.createElement("div");
     spacer.id = "boardSpacer";

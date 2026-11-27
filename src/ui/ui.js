@@ -6,7 +6,7 @@ import {
 } from '../state/gameState.js';
 import { setPiece, getPiece, clearPieces } from '../utils/pieceRegistry.ts';
 import { movePieceAlongPath } from "../core/pathMotion.ts";
-import { updateCellPositions } from '../board/board.js';
+import { updateCellPositions } from '../board/board.ts';
 import { fadeVolume, playBGM, playEffect2xCutinSound, } from "../sounds/bgmManager.ts";
 
 export function setupPlayers(count, gameScreen, playerNames, pieceIds) {
