@@ -1,4 +1,28 @@
-const state = {
+export interface Player {
+  name: string;
+  pieceId: number;
+  position: number;
+  orderIndex: number;
+  diceBonus: number;
+  effectMultiplier: number;
+}
+
+export interface GameState {
+  currentPlayer: string;
+  players: Player[];
+  canRoll: boolean;
+  canJudgeDice: boolean;
+  currentTurnIndex: number;
+  turnOrder: string[];
+}
+
+export interface GameCell extends HTMLElement {
+  event?: string;
+}
+
+export type EventResult = { needsReroll: true; type: string } | undefined;
+
+const state: GameState = {
   currentPlayer: "",
   players: [], // { name, pieceId, position, orderIndex, diceBonus, effectMultiplier }
   canRoll: false,
@@ -7,23 +31,23 @@ const state = {
   turnOrder: []
 };
 
-export function getState() {
+export function getState(): GameState {
   return state;
 }
 
-export function setCurrentPlayer(name) {
+export function setCurrentPlayer(name: string): void {
   state.currentPlayer = name;
 }
 
-export function setCanRoll(value) {
+export function setCanRoll(value: boolean): void {
   state.canRoll = value;
 }
 
-export function setCanJudgeDice(value) {
+export function setCanJudgeDice(value: boolean): void {
   state.canJudgeDice = value;
 }
 
-export function getCurrentPlayer() {
+export function getCurrentPlayer(): Player | null {
   const order = getTurnOrder();
   if (!order || order.length === 0) return null;
 
@@ -42,16 +66,16 @@ export function getCurrentPlayer() {
 }
 
 
-export function setPlayers(playerList) {
+export function setPlayers(playerList: Player[]): void {
   state.players = playerList;
 }
 
-export function getPlayers() {
+export function getPlayers(): Player[] {
   return state.players;
 }
 
 // 母集団を生成
-export function createEventPool(MAX_CELL_INDEX) {
+export function createEventPool(MAX_CELL_INDEX: number): string[] {
   return [
     ...Array(Math.round(MAX_CELL_INDEX / 2)).fill("半揮"),
     ...Array(Math.round(MAX_CELL_INDEX / 5)).fill("満水"),
@@ -67,7 +91,7 @@ export function createEventPool(MAX_CELL_INDEX) {
 }
 
 // セルにイベントを割り当て
-export function assignEventsToCells(cells, MAX_CELL_INDEX) {
+export function assignEventsToCells(cells: GameCell[], MAX_CELL_INDEX: number): void {
   let pool = createEventPool(MAX_CELL_INDEX);
 
   for (let i = 0; i < cells.length; i++) {
@@ -83,8 +107,8 @@ export function assignEventsToCells(cells, MAX_CELL_INDEX) {
   }
 }
 
-export function logEventDistribution(cells) {
-  const counts = {};
+export function logEventDistribution(cells: GameCell[]): void {
+  const counts: Record<string, number> = {};
 
   cells.forEach(cell => {
     if (cell.event) {
@@ -98,7 +122,7 @@ export function logEventDistribution(cells) {
   });
 }
 
-export function addPlayer(name, pieceId) {
+export function addPlayer(name: string, pieceId: number): Player {
   const players = getPlayers();
 
   // 先頭とビリを判定
@@ -106,7 +130,7 @@ export function addPlayer(name, pieceId) {
   const tail = getTail(players);
 
   // ランダムな挿入位置を決定
-  const insertPos = getRandomInsertPosition(leader, tail);
+  const insertPos = leader && tail ? getRandomInsertPosition(leader, tail) : 0;
 
   // 新しいプレイヤーオブジェクト
   const newPlayer = {
@@ -114,6 +138,7 @@ export function addPlayer(name, pieceId) {
     pieceId,
     position: insertPos,
     orderIndex: players.length,
+    diceBonus: 0,
     effectMultiplier: 1
   };
   setPlayers([...players, newPlayer]);
@@ -131,26 +156,27 @@ export function addPlayer(name, pieceId) {
 }
 
 
-export function removePlayer(name) {
+export function removePlayer(name: string): Player[] {
   state.players = state.players.filter(p => p.name !== name);
   return state.players;
 }
 
 // 順番や駒は都度生成
-export function getTurnOrder() {
+export function getTurnOrder(): string[] {
   return state.turnOrder;
 }
 
-export function setTurnOrder(order) {
+export function setTurnOrder(order: string[]): void {
   state.turnOrder = order;
 }
 
-export function getPieces() {
+export function getPieces(): number[] {
   return state.players.map(p => p.pieceId);
 }
 
 // 先頭を探す
-export function getLeader(players) {
+export function getLeader(players: Player[]): Player | null {
+  if (players.length === 0) return null;
   // 最も進んだマスを求める
   const maxPos = Math.max(...players.map(p => p.position));
 
@@ -159,29 +185,30 @@ export function getLeader(players) {
 
   // 同着なら orderIndex が小さい人（先にスロットを埋めた人）
   candidates.sort((a, b) => {
-    const pieceA = document.querySelector(`.playerPiece[data-piece-id="${a.pieceId}"]`);
-    const pieceB = document.querySelector(`.playerPiece[data-piece-id="${b.pieceId}"]`);
-    const slotA = pieceA ? parseInt(pieceA.dataset.slot) || 0 : 0;
-    const slotB = pieceB ? parseInt(pieceB.dataset.slot) || 0 : 0;
+    const pieceA = document.querySelector<HTMLElement>(`.playerPiece[data-piece-id="${a.pieceId}"]`);
+    const pieceB = document.querySelector<HTMLElement>(`.playerPiece[data-piece-id="${b.pieceId}"]`);
+    const slotA = Number.parseInt(pieceA?.dataset.slot ?? "0", 10) || 0;
+    const slotB = Number.parseInt(pieceB?.dataset.slot ?? "0", 10) || 0;
     return slotA - slotB;
   });
 
-  return candidates[0]; // 先頭プレイヤー
+  return candidates[0] ?? null; // 先頭プレイヤー
 }
 
 // ビリを探す
-export function getTail(players) {
+export function getTail(players: Player[]): Player | null {
+  if (players.length === 0) return null;
   const minPos = Math.min(...players.map(p => p.position));
   const candidates = players.filter(p => p.position === minPos);
   candidates.sort((a, b) => a.orderIndex - b.orderIndex);
-  return candidates[0]; // ビリのプレイヤー
+  return candidates[0] ?? null; // ビリのプレイヤー
 }
 
-export function getRandomInsertPosition(leader, tail) {
+export function getRandomInsertPosition(leader: Player, tail: Player): number {
   return Math.floor(Math.random() * (leader.position - tail.position + 1)) + tail.position;
 }
 
-export function normalizeTurnIndex() {
+export function normalizeTurnIndex(): void {
   const order = getTurnOrder();
   if (!order || order.length === 0) {
     state.currentTurnIndex = 0;
@@ -194,12 +221,12 @@ export function normalizeTurnIndex() {
 }
 
 // サイコロ数をリセット
-function resetDiceBonus(player) {
+function resetDiceBonus(player: Player): void {
   player.diceBonus = 0;
 }
 
 // イベントカードの処理
-export function applyEvent(player, eventType) {
+export function applyEvent(player: Player, eventType: string): EventResult {
 
   // --- 効果倍率イベント（強化後も含む） ---
   if (
@@ -237,7 +264,7 @@ export function applyEvent(player, eventType) {
 
 
 // ターン効果をリセット
-export function endTurn() {
+export function endTurn(): void {
   const currentPlayer = getCurrentPlayer();
   if (currentPlayer) {
     resetDiceBonus(currentPlayer);
@@ -246,11 +273,11 @@ export function endTurn() {
   normalizeTurnIndex();
 }
 
-export function getEffectCutinText(multiplier) {
+export function getEffectCutinText(multiplier: number): string {
   return `効果${multiplier}倍!!`;
 }
 
-export function applyEffectMultiplier(eventText, multiplier) {
+export function applyEffectMultiplier(eventText: string, multiplier: number): string {
   const level = multiplierToLevel(multiplier);
 
   if (effectMap[eventText]) {
@@ -261,7 +288,7 @@ export function applyEffectMultiplier(eventText, multiplier) {
   return eventText;
 }
 
-const effectMap = {
+const effectMap: Record<string, string[]> = {
   "半揮": ["半揮", "満水", "満水2杯", "満水4杯"],
   "満水": ["満水", "満水2杯", "満水4杯", "満水8杯"],
 
@@ -286,7 +313,7 @@ const effectMap = {
   ]
 };
 
-export function multiplierToLevel(multiplier) {
+export function multiplierToLevel(multiplier: number): number {
   if (multiplier <= 1) return 0;  // 通常
   if (multiplier <= 2) return 1;  // 2倍
   if (multiplier <= 4) return 2;  // 4倍
