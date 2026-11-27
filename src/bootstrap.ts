@@ -29,8 +29,7 @@ async function startApp(): Promise<void> {
   const AmmoLib = await AmmoFactory();
   window.Ammo = AmmoLib;
 
-  // @ts-expect-error Main application is still in the JavaScript migration batch.
-  const { startGameApp } = await import('./main.js');
+  const { startGameApp } = await import('./main.ts');
   await startGameApp();
 }
 

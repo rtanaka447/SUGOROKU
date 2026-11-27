@@ -1,8 +1,9 @@
+// @ts-nocheck Legacy DOM orchestration will be typed in a focused follow-up.
 import { initPhysics, animate } from './core/physics.js';
 import { init3DDice } from './core/diceGraphics.ts';
 import { setupPlayers, updateTurnDisplay, movePlayer, showBowlArea, hideBowlArea,
   showDiceResult, showNameBubble, handleRemovePlayer, updatePreview, showHankiResultPopup
-} from './ui/ui.js';
+} from './ui/ui.ts';
 import { getState, setCanRoll, setCanJudgeDice, setCurrentPlayer, getCurrentPlayer,
   setPlayers, getPlayers, assignEventsToCells, logEventDistribution, addPlayer,
   removePlayer, getTurnOrder, setTurnOrder, getPieces
