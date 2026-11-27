@@ -1,5 +1,6 @@
 import { createDiceEnvironment } from './diceEnvironment.ts';
 import { setupDiceController } from './diceController.ts';
+import type * as ThreeTypes from "three";
 
 export function init3DDice({
   canvas,
@@ -14,16 +15,16 @@ export function init3DDice({
   isDraggingRef
 }: {
   canvas: HTMLCanvasElement;
-  physicsWorld: any;
+  physicsWorld: AmmoDynamicsWorld;
   rigidBodies: import('./dicePhysics.ts').DiceBodyData[];
   diceObjects: import('./dicePhysics.ts').DiceBodyData[];
-  loader: any;
+  loader: ThreeTypes.TextureLoader;
   canRollRef: { value: boolean };
   canJudgeDiceRef: { value: boolean };
   onDiceStop?: (value: number) => void;
-  onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: any }) => void;
+  onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: ThreeTypes.Vector2 }) => void;
   isDraggingRef: { value: boolean };
-}): { scene: any; renderer: any; camera: any; canJudgeDiceRef: { value: boolean }; onDiceStop?: (value: number) => void } {
+}): { scene: ThreeTypes.Scene; renderer: ThreeTypes.WebGLRenderer; camera: ThreeTypes.PerspectiveCamera; canJudgeDiceRef: { value: boolean }; onDiceStop?: (value: number) => void } {
   const {
     scene,
     camera,

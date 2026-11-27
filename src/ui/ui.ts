@@ -1,4 +1,3 @@
-// @ts-nocheck Legacy DOM rendering will be typed in a focused follow-up.
 import {
   getPlayers, setPlayers, getCurrentPlayer, getTurnOrder, setCurrentPlayer,
   removePlayer, getLeader, setTurnOrder, getPieces, normalizeTurnIndex,
@@ -9,12 +8,20 @@ import { setPiece, getPiece, clearPieces } from '../utils/pieceRegistry.ts';
 import { movePieceAlongPath } from "../core/pathMotion.ts";
 import { updateCellPositions } from '../board/board.ts';
 import { fadeVolume, playBGM, playEffect2xCutinSound, } from "../sounds/bgmManager.ts";
+import type { GameCell } from "../state/gameState.ts";
+import { requiredButton, requiredElement } from "../utils/dom.ts";
+import { positionPiece, showNameBubble } from "./pieceView.ts";
+export { showNameBubble } from "./pieceView.ts";
 
-export function setupPlayers(count, gameScreen, playerNames, pieceIds) {
+let currentNextPlayerButton: HTMLElement | null = null;
+let currentTurnInfo: HTMLElement | null = null;
+
+export function setupPlayers(count: number, gameScreen: HTMLElement, playerNames: string[], pieceIds: number[]): void {
   const players = [];
-  const cells = document.querySelectorAll(".cell");
-  const startCell = document.querySelector(".cell.start");
-  startCell.dataset.slotCount = count; // プレイヤー数を記録
+  const cells = document.querySelectorAll<HTMLElement>(".cell");
+  const startCell = document.querySelector<HTMLElement>(".cell.start");
+  if (!startCell) throw new Error("The start cell was not found");
+  startCell.dataset.slotCount = String(count); // プレイヤー数を記録
 
   // 既存のコマを削除
   document.querySelectorAll(".playerPiece").forEach(p => p.remove());
@@ -32,7 +39,7 @@ export function setupPlayers(count, gameScreen, playerNames, pieceIds) {
 
     // 駒IDは既存があれば引き継ぐ、なければ新規
     const pieceId = existingPlayer ? existingPlayer.pieceId : pieceIds[i];
-    piece.dataset.pieceId = pieceId;
+    piece.dataset.pieceId = String(pieceId);
 
     // 位置も既存があれば引き継ぐ
     const position = existingPlayer ? existingPlayer.position : 0;
@@ -47,46 +54,52 @@ export function setupPlayers(count, gameScreen, playerNames, pieceIds) {
     img.className = "pieceImage";
     piece.appendChild(img);
 
-    piece.dataset.pieceId = pieceId;
+    piece.dataset.pieceId = String(pieceId);
 
-    positionPiece(piece, cells[position]);
+    const positionCell = cells[position];
+    if (!positionCell) throw new Error(`Cell ${position} was not found`);
+    positionPiece(piece, positionCell);
 
     // コマをマップに登録
     setPiece(name, piece);
 
     // コマにイベントを付与
-    document.querySelectorAll(".playerPiece").forEach(piece => {
+    document.querySelectorAll<HTMLElement>(".playerPiece").forEach(piece => {
       const playerName = piece.dataset.playerName; // 事前にdata属性で名前を持たせておく
       piece.addEventListener("click", () => {
-        showNameBubble(piece, playerName);
+        showNameBubble(piece as HTMLElement, playerName ?? "");
       });
     });
 
     // プレイヤー情報を保存
-    players.push({ name, position, pieceId, diceBonus, effectMultiplier });
+    players.push({ name, position, pieceId, orderIndex: i, diceBonus, effectMultiplier });
   }
 
   setPlayers(players);
 }
 
 // 最初のプレイヤー表示
-export function updateTurnDisplay(playerName, turnInfo, nextPlayerButton) {
+export function updateTurnDisplay(playerName: string, turnInfo: HTMLElement, nextPlayerButton: HTMLElement): void {
+  currentTurnInfo = turnInfo;
+  currentNextPlayerButton = nextPlayerButton;
   turnInfo.textContent = `次は ${playerName} の番です`;
   //nextPlayerButton.classList.add("show");
 }
 
 // コマを移動する関数
-export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay) {
+export async function movePlayer(diceValue: number, currentPlayerName: string): Promise<string> {
   const players = getPlayers();
-  const cells = document.querySelectorAll(".cell");
-  const board = document.getElementById("board");
+  const cells = document.querySelectorAll<GameCell>(".cell");
+  const board = requiredElement("board");
   const MAX_CELL_INDEX = cells.length - 1;
-  const svg = document.querySelector("svg");
+  const svg = document.querySelector<SVGSVGElement>("svg");
+  if (!svg) throw new Error("Board SVG was not found");
   let gameEnded = false;
 
   // 名前からインデックス取得
   const playerIndex = players.findIndex(p => p.name === currentPlayerName);
   const piece = getPiece(currentPlayerName);
+  if (!piece || playerIndex < 0 || !players[playerIndex]) throw new Error(`Player ${currentPlayerName} was not found`);
   
   // 現在のプレイヤーの位置を更新
   let currentPos = players[playerIndex].position;
@@ -96,6 +109,7 @@ export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay
   if (targetPos > MAX_CELL_INDEX) targetPos = MAX_CELL_INDEX;
   if (targetPos < 0) targetPos = 0;
   const finalCell = cells[targetPos];
+  if (!finalCell) throw new Error(`Cell ${targetPos} was not found`);
 
   // --- ここで特殊処理を分岐 ---
   if (diceValue <= -1) {
@@ -106,6 +120,7 @@ export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay
     for (let i = currentPos; i < targetPos; i++) {
       const { positions, paths } = updateCellPositions(Array.from(cells), board, svg);
       const path = paths[i]; // i番目のpathを取得
+      if (!path) continue;
       const endLength = path.getTotalLength();
       const speed = 0.2; // pixel per ms
       const duration = endLength / speed;
@@ -125,7 +140,9 @@ export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay
         pt.y = startPoint.y;
 
         // SVG座標をスクリーン座標に変換
-        const screenPt = pt.matrixTransform(svg.getScreenCTM());
+        const screenCTM = svg.getScreenCTM();
+        if (!screenCTM) continue;
+        const screenPt = pt.matrixTransform(screenCTM);
         const boardRect = board.getBoundingClientRect();
 
         const boardX = screenPt.x - boardRect.left - piece.offsetWidth/2 + board.scrollLeft;
@@ -168,7 +185,7 @@ export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay
         showRanking();
 
         //ホームボタン表示
-        document.getElementById("backToHomeButton").style.display = "inline-block";
+        requiredElement("backToHomeButton").style.display = "inline-block";
       }, 500);
     });
   }
@@ -192,7 +209,7 @@ export async function movePlayer(diceValue, currentPlayerName, updateTurnDisplay
 }
 
 // コマの色分け
-export function getColor(index) {
+export function getColor(index: number): string {
   const colors = ["red", "blue", "green", "orange", "purple", "brown", "pink"];
   return colors[index % colors.length];
 }
@@ -237,7 +254,7 @@ function showRanking() {
 
 //お椀エリアの出現
 export function showBowlArea() {
-  const bowl = document.getElementById('bowlArea');
+  const bowl = requiredElement('bowlArea');
   bowl.classList.remove('hidden');
   bowl.classList.add('show');
   showDiceResult("？");
@@ -245,8 +262,8 @@ export function showBowlArea() {
 }
 
 //お椀エリアの非表示
-export function hideBowlArea(rigidBodies) {
-  const bowl = document.getElementById('bowlArea');
+export function hideBowlArea(rigidBodies: import('../core/dicePhysics.ts').DiceBodyData[]): void {
+  const bowl = requiredElement('bowlArea');
   bowl.classList.remove('show');
   bowl.classList.add('hidden');
   fadeVolume(0.4);
@@ -272,101 +289,17 @@ export function hideBowlArea(rigidBodies) {
 }
 
 //出目表示
-export function showDiceResult(value) {
-  const resultDisplay = document.getElementById('dice-result');
+export function showDiceResult(value: number | string): void {
+  const resultDisplay = requiredElement('dice-result');
   resultDisplay.textContent = `出目：${value}`;
 }
 
 // コマの位置調整・配置
-function positionPiece(piece, cell) {
-  const isStart = cell.classList.contains("start");
-
-  // スロット構成を切り替える
-  const groupSize = isStart ? 6 : 2; // 横方向の数
-  const maxSlots = isStart ? parseInt(cell.dataset.slotCount) || 1 : groupSize * 3;
-
-  const sampleCell = document.querySelector(".cell:not(.start)");
-  const cellSize = sampleCell.offsetWidth;
-
-  // 既存のスロットを取得
-  const usedSlots = Array.from(cell.querySelectorAll(".playerPiece"))
-    .filter(p => p !== piece) // ← 自分自身を除外
-    .map(p => parseInt(p.dataset.slot))
-    .filter(n => !isNaN(n));
-
-  // 空いているスロットを探す
-  let slot = 0;
-  while (usedSlots.includes(slot) && slot < maxSlots) {
-    slot++;
-  }
-
-  // 左上から詰めるための行列計算
-  const column = slot % groupSize;
-  const row = Math.floor(slot / groupSize);
-
-  // サイズ調整（コマをセルにフィットさせる）
-  piece.style.width = `${cellSize * 0.76}px`;  // 70%サイズなど調整可能
-  piece.style.height = `${cellSize * 0.76}px`;
-  let offsetX, offsetY;
-  
-  // 配置位置（オフセット）
-  if(isStart){
-    const totalWidth = cell.offsetWidth;
-    const pieceWidth = cellSize * 0.76;
-    const spacing = (totalWidth - pieceWidth * maxSlots) / (maxSlots + 1); // 両端に余白
-
-    offsetX = spacing * (slot + 1) + pieceWidth * slot;
-    offsetY = (cell.offsetHeight - cellSize * 0.76) / 2;
-  }else{
-    if (column === 0){
-      offsetX = -cellSize * 0.13;
-    }else{
-      offsetX = cellSize * 0.37;
-    }
-    offsetY = row * (cellSize * 0.75);
-  }
-
-  piece.style.left = `${offsetX}px`;
-  piece.style.top = `${offsetY}px`;
-  piece.dataset.slot = slot; // スロット記録
-
-  const isGoal = cell.classList.contains("goal");
-  if (isGoal) {
-    // 例：中央に重ねて配置
-    piece.style.left = `${(cell.offsetWidth - piece.offsetWidth) / 2}px`;
-    piece.style.top = `${(cell.offsetHeight - piece.offsetHeight) / 2}px`;
-  }
-
-  // 中の画像にもサイズを反映
-  const img = piece.querySelector("img");
-  if (img) {
-    img.style.width = "100%";
-    img.style.height = "100%";
-    img.style.objectFit = "contain"; // はみ出し防止
-  }
-
-  cell.appendChild(piece);
-}
-
-// コマにプレイヤー名を表示
-export function showNameBubble(pieceElement, playerName) {
-  // 既存の吹き出しを削除
-  const oldBubble = pieceElement.querySelector(".nameBubble");
-  if (oldBubble) oldBubble.remove();
-
-  // 新しい吹き出しを作成
-  const bubble = document.createElement("div");
-  bubble.className = "nameBubble";
-  bubble.textContent = playerName;
-
-  pieceElement.appendChild(bubble);
-}
-
-function delay(ms) {
+function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function animateMinusOne(piece, targetPos, finalCell) {
+function animateMinusOne(piece: HTMLElement, targetPos: number, finalCell: HTMLElement): Promise<void> {
   return new Promise(resolve => {
     setTimeout(() => {
       // 一度上に消す
@@ -395,12 +328,14 @@ function animateMinusOne(piece, targetPos, finalCell) {
   });
 }
 
-async function showEventCard(eventText) {
-  const card = document.getElementById("eventCard");
-  const back = card.querySelector(".card-back");
-  const inner = card.querySelector(".card-inner");
+async function showEventCard(eventText: string): Promise<void> {
+  const card = requiredElement("eventCard");
+  const back = card.querySelector<HTMLElement>(".card-back");
+  const inner = card.querySelector<HTMLElement>(".card-inner");
+  if (!back || !inner) throw new Error("Event card content was not found");
 
   const currentPlayer = getCurrentPlayer();       // 今のプレイヤー名
+  if (!currentPlayer) throw new Error("There is no current player");
   const turnOrder = getTurnOrder();               // 順番配列
   const targetPlayer = resolveTargetPlayer(eventText, currentPlayer.name, turnOrder);
 
@@ -459,7 +394,7 @@ async function showEventCard(eventText) {
       card.addEventListener("click", () => {
         card.classList.add("hidden");
         inner.classList.remove("flipped");
-        nextPlayerButton.classList.add("show");
+        currentNextPlayerButton?.classList.add("show");
       }, { once: true });
     }, 1000); // アニメーション時間に合わせて調整
   }, 500);
@@ -470,7 +405,7 @@ async function showEventCard(eventText) {
   }
 }
 
-function resolveTargetPlayer(eventText, currentPlayerName, turnOrder) {
+function resolveTargetPlayer(eventText: string, currentPlayerName: string, turnOrder: string[]): string | null {
   const currentIndex = turnOrder.indexOf(currentPlayerName);
 
   if (eventText.startsWith("次の人")) {
@@ -480,12 +415,12 @@ function resolveTargetPlayer(eventText, currentPlayerName, turnOrder) {
     return turnOrder[(currentIndex - 1 + turnOrder.length) % turnOrder.length];
   }
   if (eventText.startsWith("先頭")) {
-    return getLeader(getPlayers()).name;
+    return getLeader(getPlayers())?.name ?? null;
   }
   return null; // 対象なし
 }
 
-export function handleRemovePlayer(name, selectedPieces, usedPieceIds) {
+export function handleRemovePlayer(name: string, selectedPieces: Array<number | null>, usedPieceIds: Set<number>): void {
   // 削除対象プレイヤーを取得
   const players = getPlayers();
   const removedPlayer = players.find(p => p.name === name);
@@ -500,8 +435,8 @@ export function handleRemovePlayer(name, selectedPieces, usedPieceIds) {
     const playerIndex = players.findIndex(p => p.name === name);
     if (playerIndex !== -1) {
       selectedPieces[playerIndex] = null;
-      updatePreview(document.getElementById("gamePlayerList"), playerIndex, null);
-      updatePreview(document.getElementById("addPlayerForm"), playerIndex, null);
+      updatePreview(requiredElement("gamePlayerList"), playerIndex, null);
+      updatePreview(requiredElement("addPlayerForm"), playerIndex, null);
     }
   }
 
@@ -517,16 +452,16 @@ export function handleRemovePlayer(name, selectedPieces, usedPieceIds) {
   if (current) setCurrentPlayer(current.name);
 
   // UI再構築（pieceId と名前のペアで）
-  setupPlayers(getPlayers().length, gameScreen, getTurnOrder(), getPieces());
+  setupPlayers(getPlayers().length, requiredElement("gameScreen"), getTurnOrder(), getPieces());
   const cur = getCurrentPlayer();
-  updateTurnDisplay(cur ? cur.name : "（プレイヤーなし）", turnInfo, nextPlayerButton);
+  updateTurnDisplay(cur ? cur.name : "（プレイヤーなし）", requiredElement("turnInfo"), requiredElement("nextPlayerButton"));
 
   // 吹き出し等の残骸はクリア（必要なら）
   document.querySelectorAll(".nameBubble").forEach(b => b.remove());
 }
 
 // コマ選択のプレビュー更新
-export function updatePreview(container, playerIndex, pieceId) {
+export function updatePreview(container: HTMLElement, playerIndex: number, pieceId: number | null): void {
   const preview = container.querySelector(
     `.piecePreview[data-player-index="${playerIndex}"]`
   );
@@ -542,10 +477,10 @@ export function updatePreview(container, playerIndex, pieceId) {
 }
 
 // 効果倍率のカットイン
-async function playEffectCutin(multiplier, beforeText, afterText) {
-  const cutin = document.getElementById("effectCutin");
-  const cutinText = document.getElementById("effectCutinText");
-  const overlay = document.getElementById("cutinOverlay");
+async function playEffectCutin(multiplier: number): Promise<void> {
+  const cutin = requiredElement("effectCutin");
+  const cutinText = requiredElement("effectCutinText");
+  const overlay = requiredElement("cutinOverlay");
 
   // カットインに表示するテキスト
   cutinText.textContent = getEffectCutinText(multiplier);
@@ -587,10 +522,10 @@ async function playEffectCutin(multiplier, beforeText, afterText) {
   overlay.classList.add("hidden");
 }
 
-export function showHankiResultPopup(text) {
-  const popup = document.getElementById("hankiResultPopup");
-  const textBox = document.getElementById("hankiResultText");
-  const okButton = document.getElementById("hankiResultOk");
+export function showHankiResultPopup(text: string): Promise<void> {
+  const popup = requiredElement("hankiResultPopup");
+  const textBox = requiredElement("hankiResultText");
+  const okButton = requiredButton("hankiResultOk");
 
   textBox.textContent = text;
   popup.classList.remove("hidden");
@@ -603,6 +538,6 @@ export function showHankiResultPopup(text) {
   });
 }
 
-function wait(ms) {
+function wait(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }

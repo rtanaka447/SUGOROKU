@@ -1,7 +1,6 @@
 import { updateDiceFrame } from "./diceController.ts";
 import type { DiceBodyData } from './dicePhysics.ts';
-
-declare const Ammo: any;
+import type * as ThreeTypes from "three";
 
 export let activeThrownDice: number | null = null;
 
@@ -28,7 +27,7 @@ function playDiceHit(relativeSpeed: number): void {
   sound.play();
 }
 
-export function rollDicePhysics(diceBody: any, power = 10): void {
+export function rollDicePhysics(diceBody: AmmoRigidBody, power = 10): void {
   diceBody.activate();
   const force = new Ammo.btVector3(
     (Math.random() - 0.5) * power,
@@ -45,14 +44,14 @@ export function rollDicePhysics(diceBody: any, power = 10): void {
   diceBody.setAngularVelocity(torque);
 }
 
-export function disableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: any): void {
+export function disableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: AmmoDynamicsWorld): void {
   try {
     physicsWorld.removeRigidBody(obj.body);
   } catch (e) {
     console.warn("disableDicePhysics error:", e);
   }
 }
-export function enableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: any): void {
+export function enableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld: AmmoDynamicsWorld): void {
   try {
     physicsWorld.addRigidBody(obj.body);
   } catch (e) {
@@ -61,7 +60,7 @@ export function enableDicePhysics(obj: Pick<DiceBodyData, 'body'>, physicsWorld:
 }
 
 // 物理世界を作る
-export function initPhysics(): { physicsWorld: any; groundBody: any } {
+export function initPhysics(): { physicsWorld: AmmoDynamicsWorld; groundBody: AmmoRigidBody } {
   const collisionConfig = new Ammo.btDefaultCollisionConfiguration();
   const dispatcher = new Ammo.btCollisionDispatcher(collisionConfig);
   const broadphase = new Ammo.btDbvtBroadphase();
@@ -90,10 +89,10 @@ let firstFrame = true;
 
 // 毎フレーム物理演算を更新
 export function animate(
-  renderer: any,
-  scene: any,
-  camera: any,
-  physicsWorld: any,
+  renderer: ThreeTypes.WebGLRenderer,
+  scene: ThreeTypes.Scene,
+  camera: ThreeTypes.PerspectiveCamera,
+  physicsWorld: AmmoDynamicsWorld,
   onDiceStop: ((value: number) => void) | undefined,
   canJudgeDiceRef: { value: boolean },
   rigidBodies: DiceBodyData[]

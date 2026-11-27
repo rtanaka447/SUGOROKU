@@ -1,4 +1,3 @@
-// @ts-nocheck Legacy DOM orchestration will be typed in a focused follow-up.
 import { initPhysics, animate } from './core/physics.js';
 import { init3DDice } from './core/diceGraphics.ts';
 import { setupPlayers, updateTurnDisplay, movePlayer, showBowlArea, hideBowlArea,
@@ -12,16 +11,24 @@ import { resizeCanvasToFit } from './utils/canvasUtils.ts';
 import { generateBoard, updateCellPositions } from './board/board.ts';
 import { updateGrabbedDice } from './core/diceController.ts';
 import { playBGM } from "./sounds/bgmManager.ts";
+import type { Player } from "./state/gameState.ts";
+import type { DiceBodyData } from "./core/dicePhysics.ts";
+import { requiredButton, requiredCanvas, requiredElement, requiredInput, requiredSelect } from "./utils/dom.ts";
+import { createPlayerInputRow, shuffle, showPieceSelectionPopup } from "./ui/playerSelection.ts";
 
-let usedPieceIds = new Set();
-let selectedPieces = [];
-const playerPieces = new Map(); // プレイヤー番号 → コマDOM要素
-let nextPlayerButton, turnInfo;
-let cells, board, svg;
+let usedPieceIds = new Set<number>();
+let selectedPieces: Array<number | null> = [];
+const playerPieces = new Map<number, HTMLElement>();
+let nextPlayerButton: HTMLButtonElement;
+let turnInfo: HTMLElement;
+let cells: HTMLElement[];
+let board: HTMLElement;
+let svg: SVGSVGElement;
 const MAX_CELL_INDEX = 30;
 
 export async function startGameApp() {
-  window.Ammo = Ammo;             // グローバルに渡す（他のファイルでも使えるように）
+  const THREE = window.THREE;
+  const gameScreen = requiredElement("gameScreen");
   setCanJudgeDice(false);
   setCanRoll(false);
 
@@ -29,24 +36,27 @@ export async function startGameApp() {
   preloadPieceImages();
 
   // ホーム画面の要素を取得
-  const startButton = document.getElementById("startGame");
-  const homeScreen = document.getElementById("homeScreen");
+  const startButton = requiredElement("startGame");
+  const homeScreen = requiredElement("homeScreen");
 
   // プレイ画面の要素を取得
-  const resultElement = document.getElementById("dice-result");
+  const resultElement = requiredElement("dice-result");
   const loader = new THREE.TextureLoader();
-  const canvas = document.getElementById("threeCanvas")
-  let dice, diceBody, scene, renderer, camera;
-  let rigidBodies = [];
-  let diceInit;
+  const canvas = requiredCanvas("threeCanvas");
+  type DiceGraphics = ReturnType<typeof init3DDice>;
+  let scene: DiceGraphics["scene"];
+  let renderer: DiceGraphics["renderer"];
+  let camera: DiceGraphics["camera"];
+  const rigidBodies: DiceBodyData[] = [];
+  let diceInit: DiceGraphics | undefined;
   let isDragging = false; // 指が触れている間 true
-  let playerNames = [];
-  let grabbedDice = [];
-  let diceObjects = [];
+  let playerNames: string[] = [];
+  let grabbedDice: DiceBodyData[] = [];
+  const diceObjects: DiceBodyData[] = [];
 
-  document.getElementById("playerCount").addEventListener("change", () => {
-    const count = parseInt(document.getElementById("playerCount").value);
-    const container = document.getElementById("playerNameInput");
+  requiredElement("playerCount").addEventListener("change", () => {
+    const count = parseInt(requiredSelect("playerCount").value, 10);
+    const container = requiredElement("playerNameInput");
     container.innerHTML = ""; // 既存の入力欄をクリア
     
     selectedPieces = new Array(count).fill(null);
@@ -79,7 +89,7 @@ export async function startGameApp() {
 
       const pieceSelect = document.createElement("div");
       pieceSelect.className = "pieceSelect";
-      pieceSelect.dataset.playerIndex = i;
+      pieceSelect.dataset.playerIndex = String(i);
 
       const preview = document.createElement("div");
       preview.className = "piecePreview no-select";
@@ -97,18 +107,19 @@ export async function startGameApp() {
   });
 
   document.addEventListener("click", (e) => {
-    const select = e.target.closest(".pieceSelect");
+    if (!(e.target instanceof Element)) return;
+    const select = e.target.closest<HTMLElement>(".pieceSelect");
     if (!select) return;
-    const playerIndex = parseInt(select.dataset.playerIndex);
-    showPieceSelectionPopup(playerIndex, select);
+    const playerIndex = parseInt(select.dataset.playerIndex ?? "0", 10);
+    showPieceSelectionPopup(playerIndex, select, selectedPieces, usedPieceIds);
   });
 
 
-  document.getElementById("startGame").addEventListener("click", () => {
-    const count = parseInt(document.getElementById("playerCount").value);
+  requiredElement("startGame").addEventListener("click", () => {
+    const count = parseInt(requiredSelect("playerCount").value, 10);
     if (isNaN(count) || count < 2 || count > 6) {
       alert("プレイヤー人数を選択してください（2〜6人）");
-      document.getElementById("playerCount").focus(); // 🎯 選択欄にフォーカス
+      requiredElement("playerCount").focus(); // 🎯 選択欄にフォーカス
       return; // ゲーム開始処理を中断
     }
 
@@ -124,10 +135,12 @@ export async function startGameApp() {
     // プレイヤー名と駒をペアにする
     const players = [];
     for (let i = 0; i < count; i++) {
-      const name = document.getElementById(`player${i}`).value || `プレイヤー${i + 1}`;
+      const name = requiredInput(`player${i}`).value || `プレイヤー${i + 1}`;
+      const pieceId = selectedPieces[i];
+      if (pieceId === null || pieceId === undefined) throw new Error(`Player ${i + 1} has no selected piece`);
       players.push({
         name,
-        pieceId: selectedPieces[i],
+        pieceId,
         position: 0,
         orderIndex: i,
         diceBonus: 0, // 次ターンだけの追加サイコロ数（初期値0）
@@ -146,32 +159,32 @@ export async function startGameApp() {
     setCurrentPlayer(shuffledPlayers[0].name);
 
     // ホーム画面を非表示
-    document.getElementById("homeScreen").style.display = "none";
+    requiredElement("homeScreen").style.display = "none";
 
     // 順番表示  
-    const orderDisplay = document.getElementById("playerOrderDisplay");
-    const orderText = document.getElementById("playerOrderText");
+    const orderDisplay = requiredElement("playerOrderDisplay");
+    const orderText = requiredElement("playerOrderText");
     orderText.innerHTML = `<div class="orderLabel">プレイヤー順</div>
                           ${getPlayers().map(p => `<div>${p.name}</div>`).join("↓")}`;
     orderDisplay.style.display = "block";
   });
 
-  document.getElementById("confirmOrderButton").addEventListener("click", async () => {
-    const curtain = document.getElementById("curtain");
+  requiredElement("confirmOrderButton").addEventListener("click", async () => {
+    const curtain = requiredElement("curtain");
     await playCurtainTransition(curtain);
     playBGM();
 
     // 設定ボタンのイベントリスナー登録
-    const settingsBtn = document.getElementById("settingsBtn");
+    const settingsBtn = requiredElement("settingsBtn");
     settingsBtn.addEventListener("click", () => {
-      const panel = document.getElementById("settingsPanel");
+      const panel = requiredElement("settingsPanel");
       panel.classList.toggle("hidden");
     });
 
     // バツ印ボタンで閉じる
-    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const closeSettingsBtn = requiredElement("closeSettingsBtn");
     closeSettingsBtn.addEventListener("click", () => {
-      const panel = document.getElementById("settingsPanel");
+      const panel = requiredElement("settingsPanel");
       panel.classList.add("hidden");
     });
 
@@ -180,9 +193,9 @@ export async function startGameApp() {
 
     // プレイヤー追加
     // プレイヤー追加ボタン → モーダル表示
-    document.getElementById("addPlayerBtn").addEventListener("click", () => {
-      const modal = document.getElementById("addPlayerModal");
-      const form = document.getElementById("addPlayerForm");
+    requiredElement("addPlayerBtn").addEventListener("click", () => {
+      const modal = requiredElement("addPlayerModal");
+      const form = requiredElement("addPlayerForm");
 
       // 現在の人数をカウント
       const currentCount = getPlayers().length;
@@ -195,21 +208,21 @@ export async function startGameApp() {
 
       modal.classList.remove("hidden"); // 表示
 
-      document.getElementById("closeAddPlayerModal").addEventListener("click", () => {
-        document.getElementById("addPlayerModal").classList.add("hidden");
+      requiredElement("closeAddPlayerModal").addEventListener("click", () => {
+        requiredElement("addPlayerModal").classList.add("hidden");
       });
     });
 
     // 決定ボタン → プレイヤーを追加してモーダルを閉じる
-    document.getElementById("confirmAddPlayer").addEventListener("click", () => {
-      const modal = document.getElementById("addPlayerModal");
+    requiredElement("confirmAddPlayer").addEventListener("click", () => {
+      const modal = requiredElement("addPlayerModal");
       const newIndex = getPlayers().length;
 
       if (selectedPieces[newIndex] === undefined) {
         selectedPieces[newIndex] = null;
       }
 
-      const name = document.getElementById(`player${newIndex}`).value || `プレイヤー${newIndex+1}`;
+      const name = requiredInput(`player${newIndex}`).value || `プレイヤー${newIndex+1}`;
       const pieceId = selectedPieces[newIndex]; // 選択された駒
 
       if (pieceId === null) {
@@ -221,10 +234,10 @@ export async function startGameApp() {
       addPlayer(name, pieceId);
 
       // UI更新
-      updatePreview(document.getElementById("gamePlayerList"), newIndex, pieceId);
-      updatePreview(document.getElementById("addPlayerForm"), newIndex, pieceId);
+      updatePreview(requiredElement("gamePlayerList"), newIndex, pieceId);
+      updatePreview(requiredElement("addPlayerForm"), newIndex, pieceId);
 
-      const gameScreen = document.getElementById("gameScreen");
+      const gameScreen = requiredElement("gameScreen");
       setupPlayers(getPlayers().length, gameScreen, getTurnOrder(), getPieces());
       updateTurnDisplay(getState().currentPlayer, turnInfo, nextPlayerButton);
 
@@ -235,7 +248,7 @@ export async function startGameApp() {
 
 
     // プレイヤー削除
-    document.getElementById("removePlayerBtn").addEventListener("click", () => {
+    requiredElement("removePlayerBtn").addEventListener("click", () => {
       showRemovePlayerPopup();
     });
 
@@ -248,7 +261,8 @@ export async function startGameApp() {
 
       // コマにイベントを付与
       document.addEventListener("click", (e) => {
-        const piece = e.target.closest(".playerPiece");
+        if (!(e.target instanceof Element)) return;
+        const piece = e.target.closest<HTMLElement>(".playerPiece");
         if (!piece) return;
 
         const pieceId = Number(piece.dataset.pieceId);
@@ -262,7 +276,7 @@ export async function startGameApp() {
       // 違う場所をクリックしたら吹き出し削除
       document.addEventListener("click", (e) => {
         // コマをクリックした場合は何もしない
-        if (e.target.closest(".playerPiece")) return;
+        if (!(e.target instanceof Element) || e.target.closest(".playerPiece")) return;
 
         // 吹き出しを全部削除
         document.querySelectorAll(".nameBubble").forEach(bubble => bubble.remove());
@@ -300,7 +314,8 @@ export async function startGameApp() {
 
           if (currentEvent === "半揮系") {
             // 計算
-            const player = getCurrentPlayer()
+            const player = getCurrentPlayer();
+            if (!player) return;
             const multiplier = player.effectMultiplier;
             const add = diceValue * 0.5 * multiplier;
 
@@ -328,13 +343,17 @@ export async function startGameApp() {
           }
           setTimeout(async() => {
             hideBowlArea(rigidBodies); // お椀を非表示
-            const updatedPlayerName = await movePlayer(diceValue, getCurrentPlayer().name);
+            const currentPlayer = getCurrentPlayer();
+            if (!currentPlayer) return;
+            const updatedPlayerName = await movePlayer(diceValue, currentPlayer.name);
 
             await wait(1000);
             currentEvent = window.currentEventType; 
             if (currentEvent !== "半揮系"){
               const turnOrder = getTurnOrder();
-              const currentIndex = turnOrder.indexOf(getCurrentPlayer().name);
+              const activePlayer = getCurrentPlayer();
+              if (!activePlayer) return;
+              const currentIndex = turnOrder.indexOf(activePlayer.name);
               getState().currentTurnIndex = (currentIndex + 1) % turnOrder.length;
               setCurrentPlayer(updatedPlayerName);
               updateTurnDisplay(updatedPlayerName, turnInfo, nextPlayerButton);
@@ -357,8 +376,6 @@ export async function startGameApp() {
         }
       });
 
-      dice = diceInit.dice;
-      diceBody = diceInit.diceBody;
       scene = diceInit.scene;
       renderer = diceInit.renderer;
       camera = diceInit.camera;
@@ -385,9 +402,9 @@ export async function startGameApp() {
         setCanJudgeDice(false);
       });
       
-    });
-  }, 0);    
-  const backToHomeButton = document.getElementById("backToHomeButton");
+    }, 0);
+  });
+  const backToHomeButton = requiredElement("backToHomeButton");
 
   backToHomeButton.addEventListener("click", () => {
     gameScreen.style.display = "none";
@@ -407,96 +424,26 @@ export async function startGameApp() {
   });
 }
 
-// プレイヤーの順番をシャッフル
-function shuffle(array) {
-  return array
-    .map(value => ({ value, sort: Math.random() }))
-    .sort((a, b) => a.sort - b.sort)
-    .map(({ value }) => value);
-}
-
-// コマの一覧表示
-function showPieceSelectionPopup(playerIndex, targetElement) {
-  const popup = document.createElement("div");
-  popup.className = "piecePopup";
-
-  for (let i = 0; i < 10; i++) {
-    const img = document.createElement("img");
-    img.src = `images/piece${i + 1}.webp`;
-    img.className = "pieceOption";
-    img.dataset.pieceId = i;
-
-    if (usedPieceIds.has(i)) {
-      img.style.opacity = "0.4";
-      img.style.pointerEvents = "none";
-    }
-
-    img.addEventListener("click", () => {
-      const prev = selectedPieces[playerIndex];
-
-      if (prev !== null) usedPieceIds.delete(prev);
-
-      selectedPieces[playerIndex] = i;
-      usedPieceIds.add(i);
-      const preview = targetElement.querySelector(`.pieceSelect[data-player-index="${playerIndex}"] .piecePreview`);
-      if (preview) {
-        preview.innerHTML = `<img src="images/piece${i + 1}.webp" />`;
-        preview.classList.remove("no-select");
-      } else {
-        console.warn("[select] preview not found for index", playerIndex);
-      }
-
-      popup.remove();
-    });
-
-    popup.appendChild(img);
-  }
-
-  document.body.appendChild(popup);
-
-  // --- 位置をプレイヤー行の中央に揃える ---
-  const rect = targetElement.getBoundingClientRect();
-  popup.style.position = "absolute";
-  popup.style.top = `${rect.top + window.scrollY + rect.height / 2 - popup.offsetHeight / 2}px`;
-
-  // ポップアップ内クリックは外側判定に伝播させない
-  popup.addEventListener("click", e => e.stopPropagation());
-
-  // --- 外側クリックで閉じる処理 ---
-  function handleOutsideClick(event) {
-    if (!popup.contains(event.target)) {
-      closePopup();
-    }
-  }
-
-  function closePopup() {
-    popup.remove();
-    document.removeEventListener("click", handleOutsideClick);
-  }
-
-  document.addEventListener("click", handleOutsideClick);
-}
-
-function wait(ms) {
+function wait(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function playCurtainTransition(curtain) {
+async function playCurtainTransition(curtain: HTMLElement): Promise<void> {
   // 幕を降ろす
   curtain.classList.add("drop");
   await wait(800);
 
   // 順番表示を非表示
-  document.getElementById("playerOrderDisplay").style.display = "none";
+  requiredElement("playerOrderDisplay").style.display = "none";
 
   // ゲーム画面を表示
-  const gameScreen = document.getElementById("gameScreen");
+  const gameScreen = requiredElement("gameScreen");
   gameScreen.classList.remove("hidden");
   gameScreen.classList.add("show");
   
-  nextPlayerButton = document.getElementById("nextPlayerButton");
+  nextPlayerButton = requiredButton("nextPlayerButton");
   nextPlayerButton.classList.add("show");
-  turnInfo = document.getElementById("turnInfo");
+  turnInfo = requiredElement("turnInfo");
   updateTurnDisplay(getState().currentPlayer, turnInfo, nextPlayerButton);
 
   // 盤面生成（座標付き）
@@ -517,7 +464,7 @@ async function playCurtainTransition(curtain) {
   await wait(1000); // 上がり時間
 }
 
-function redraw(cells, board, svg) {
+function redraw(cells: HTMLElement[], board: HTMLElement, svg: SVGSVGElement): void {
   requestAnimationFrame(() => updateCellPositions(cells, board, svg));
 }
 
@@ -578,28 +525,4 @@ function showRemovePlayerPopup() {
   popup.style.top = "50%";
   popup.style.left = "50%";
   popup.style.transform = "translate(-50%, -50%)";
-}
-
-function createPlayerInputRow(index) {
-  const row = document.createElement("div");
-  row.className = "playerInputRow";
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.id = `player${index}`;
-  input.placeholder = `プレイヤー${index + 1}`;
-
-  const pieceSelect = document.createElement("div");
-  pieceSelect.className = "pieceSelect";
-  pieceSelect.dataset.playerIndex = index;
-
-  const preview = document.createElement("div");
-  preview.className = "piecePreview no-select";
-  preview.textContent = "？";
-
-  pieceSelect.appendChild(preview);
-  row.appendChild(input);
-  row.appendChild(pieceSelect);
-
-  return row;
 }

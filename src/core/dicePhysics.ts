@@ -1,12 +1,10 @@
 import { loadDiceFace } from './diceEnvironment.ts';
 import { RoundedBoxGeometry } from '../libs/three/geometries/RoundedBoxGeometry.js';
-
-declare const THREE: any;
-declare const Ammo: any;
+import type * as ThreeTypes from "three";
 
 export interface DiceBodyData {
-  mesh: any;
-  body: any;
+  mesh: ThreeTypes.Mesh;
+  body: AmmoRigidBody;
   _rolled: boolean;
   _stopped: boolean;
   _value: number | null;
@@ -14,7 +12,7 @@ export interface DiceBodyData {
 }
 
 // サイコロを物理オブジェクトとして登録
-export function createDice(scene: { add(object: any): void }, physicsWorld: { addRigidBody(body: any): void }, loader: any): DiceBodyData {
+export function createDice(scene: ThreeTypes.Scene, physicsWorld: AmmoDynamicsWorld, loader: ThreeTypes.TextureLoader): DiceBodyData {
   const size = 1;
   const diceGeometry = new RoundedBoxGeometry(size, size, size, 4, 0.2);
   const diceMaterials = [

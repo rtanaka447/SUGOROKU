@@ -1,3 +1,5 @@
+import type * as ThreeTypes from "three";
+
 export interface CanvasSurface {
   style: Pick<CSSStyleDeclaration, 'width' | 'height'>;
   clientWidth: number;
@@ -19,11 +21,13 @@ export interface CanvasRenderer {
 }
 
 // Canvasサイズ更新処理
+export function resizeCanvasToFit(canvas: HTMLCanvasElement, camera: ThreeTypes.PerspectiveCamera, renderer: ThreeTypes.WebGLRenderer, scene: ThreeTypes.Scene): void;
+export function resizeCanvasToFit(canvas: CanvasSurface, camera: CanvasCamera, renderer: CanvasRenderer, scene: object): void;
 export function resizeCanvasToFit(
-  canvas: CanvasSurface,
-  camera: CanvasCamera,
-  renderer: CanvasRenderer,
-  scene: object
+  canvas: CanvasSurface | HTMLCanvasElement,
+  camera: CanvasCamera | ThreeTypes.PerspectiveCamera,
+  renderer: CanvasRenderer | ThreeTypes.WebGLRenderer,
+  scene: object | ThreeTypes.Scene
 ): void {
   canvas.style.width = "";
   canvas.style.height = "";
@@ -40,5 +44,5 @@ export function resizeCanvasToFit(
   renderer.setSize(width, height, false);
   renderer.setClearColor(0x000000, 1);
   renderer.clear();
-  renderer.render(scene, camera);
+  renderer.render(scene as never, camera as never);
 }

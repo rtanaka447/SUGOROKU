@@ -1,20 +1,18 @@
 import { createDice, type DiceBodyData } from './dicePhysics.ts';
-
-declare const THREE: any;
-declare const Ammo: any;
+import type * as ThreeTypes from "three";
 
 export interface DiceEnvironmentOptions {
   canvas: HTMLCanvasElement;
-  loader: any;
-  physicsWorld: any;
+  loader: ThreeTypes.TextureLoader;
+  physicsWorld: AmmoDynamicsWorld;
   rigidBodies: DiceBodyData[];
   diceObjects: DiceBodyData[];
 }
 
 export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodies, diceObjects }: DiceEnvironmentOptions): {
-  renderer: any;
-  scene: any;
-  camera: any;
+  renderer: ThreeTypes.WebGLRenderer;
+  scene: ThreeTypes.Scene;
+  camera: ThreeTypes.PerspectiveCamera;
   rigidBodies: DiceBodyData[];
 } | undefined {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -63,7 +61,7 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
   texture.needsUpdate = true;
 
   //お椀形状の作成
-  const points: any[] = [];
+  const points: ThreeTypes.Vector2[] = [];
   for (let i = 0; i <= 20; i++) {
     const angle = (i / 40) * Math.PI; // 0〜π/2
     const radius = Math.sin(angle) * 5; // 底が狭く、上が広い
@@ -152,10 +150,10 @@ export function createDiceEnvironment({ canvas, loader, physicsWorld, rigidBodie
 }
 
 interface TextureLoaderLike {
-  load(path: string): any;
+  load(path: string): ThreeTypes.Texture;
 }
 
-export function loadDiceFace(path: string, loader: TextureLoaderLike): any {
+export function loadDiceFace(path: string, loader: TextureLoaderLike): ThreeTypes.MeshStandardMaterial {
   const texture = loader.load(path);
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;

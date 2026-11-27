@@ -2,37 +2,35 @@ import { isDiceStopped, type DiceBodyData } from './dicePhysics.ts';
 import { getDiceValueFromRotation } from './diceLogic.ts';
 import { setCanJudgeDice, getCurrentPlayer, getPlayerDiceCount, getState, type Player } from '../state/gameState.ts';
 import { setActiveThrownDice, enableDicePhysics, disableDicePhysics } from './physics.ts';
-
-declare const THREE: any;
-declare const Ammo: any;
+import type * as ThreeTypes from "three";
 
 interface MutableBooleanRef { value: boolean }
 interface PointerSample { x: number; y: number; t: number }
 interface DiceControllerOptions {
   canvas: HTMLCanvasElement;
-  scene: any;
-  camera: any;
-  renderer: any;
-  physicsWorld: any;
+  scene: ThreeTypes.Scene;
+  camera: ThreeTypes.PerspectiveCamera;
+  renderer: ThreeTypes.WebGLRenderer;
+  physicsWorld: AmmoDynamicsWorld;
   rigidBodies: DiceBodyData[];
   diceObjects: DiceBodyData[];
   canRollRef: MutableBooleanRef;
   canJudgeDiceRef: MutableBooleanRef;
   onDiceStop?: (value: number) => void;
-  onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: any }) => void;
+  onPointerRelease?: (event: { isSwipe: boolean; dx: number; dy: number; pointer: ThreeTypes.Vector2 }) => void;
   isDraggingRef: MutableBooleanRef;
 }
 interface DiceFrameOptions {
-  physicsWorld: any;
-  scene: any;
-  camera: any;
-  renderer: any;
+  physicsWorld: AmmoDynamicsWorld;
+  scene: ThreeTypes.Scene;
+  camera: ThreeTypes.PerspectiveCamera;
+  renderer: ThreeTypes.WebGLRenderer;
   canJudgeDiceRef: MutableBooleanRef;
   onDiceStop?: (value: number) => void;
 }
 
 let hasEmittedTotal = false;
-let grabCenter: any = null; // 円の中心（THREE.Vector3）
+let grabCenter: ThreeTypes.Vector3 | null = null;
 let grabbedDice: DiceBodyData[] = []; // 操作対象サイコロ
 let isHolding = false;
 let previousDiceCount = 0;

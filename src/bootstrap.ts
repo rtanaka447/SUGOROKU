@@ -7,18 +7,26 @@ declare global {
   }
 
   interface Window {
-    THREE: any;
-    Ammo: any;
+    THREE: typeof import('three');
+    Ammo: unknown;
+    currentEventType: string | null;
   }
 }
 
-window.THREE = THREE;
+window.THREE = THREE as unknown as typeof import('three');
 
-function loadAmmoScript(): Promise<() => Promise<any>> {
-  return new Promise((resolve, reject) => {
+function loadAmmoScript(): Promise<AmmoFactory> {
+  return new Promise<AmmoFactory>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = `${import.meta.env.BASE_URL}libs/ammo/ammo.wasm.js`;
-    script.onload = () => resolve(window.Ammo as () => Promise<any>);
+    script.onload = () => {
+      const factory = window.Ammo;
+      if (typeof factory !== 'function') {
+        reject(new Error('Ammo.js did not expose its factory'));
+        return;
+      }
+      resolve(factory as AmmoFactory);
+    };
     script.onerror = () => reject(new Error('Failed to load Ammo.js'));
     document.head.appendChild(script);
   });
