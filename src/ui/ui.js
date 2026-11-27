@@ -5,7 +5,7 @@ import {
   setCanRoll, setCanJudgeDice
 } from '../state/gameState.js';
 import { setPiece, getPiece, clearPieces } from '../utils/pieceRegistry.ts';
-import { movePieceAlongPath } from "../core/pathMotion.js";
+import { movePieceAlongPath } from "../core/pathMotion.ts";
 import { updateCellPositions } from '../board/board.js';
 import { fadeVolume, playBGM, playEffect2xCutinSound, } from "../sounds/bgmManager.js";
 

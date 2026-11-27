@@ -7,8 +7,15 @@
  * @param {number} duration - アニメーション時間（ミリ秒）
  * @returns {Promise} - 移動完了後にresolveされるPromise
  */
-export function movePieceAlongPath(piece, path, board, startLength, endLength, duration) {
-  return new Promise(resolve => {
+export function movePieceAlongPath(
+  piece: HTMLElement,
+  path: SVGPathElement,
+  board: HTMLElement,
+  startLength: number,
+  endLength: number,
+  duration: number
+): Promise<void> {
+  return new Promise<void>(resolve => {
     const startTime = performance.now();
     const svg = path.ownerSVGElement;
 
@@ -18,7 +25,7 @@ export function movePieceAlongPath(piece, path, board, startLength, endLength, d
       return;
     }
 
-    function animate(time) {
+    function animate(time: number): void {
       if (!piece || !path || !svg) {
         console.warn("アニメーション対象が見つかりません。中断します。");
         resolve();
@@ -35,7 +42,7 @@ export function movePieceAlongPath(piece, path, board, startLength, endLength, d
       const svgPoint = svg.createSVGPoint();
       svgPoint.x = point.x;
       svgPoint.y = point.y;
-      const domPoint = svgPoint.matrixTransform(svg.getScreenCTM());
+      const domPoint = svgPoint.matrixTransform(svg.getScreenCTM()!);
 
       const boardRect = board.getBoundingClientRect();
       const scrollY = board.scrollTop;
