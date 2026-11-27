@@ -10,7 +10,7 @@ import { getState, setCanRoll, setCanJudgeDice, setCurrentPlayer, getCurrentPlay
 import { resizeCanvasToFit } from './utils/canvasUtils.ts';
 import { generateBoard, updateCellPositions } from './board/board.js';
 import { updateGrabbedDice } from './core/diceController.js';
-import { playBGM } from "./sounds/bgmManager.js";
+import { playBGM } from "./sounds/bgmManager.ts";
 
 let usedPieceIds = new Set();
 let selectedPieces = [];

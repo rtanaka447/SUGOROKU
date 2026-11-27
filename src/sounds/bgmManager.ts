@@ -2,11 +2,11 @@ const bgm = new Audio("sounds/bgm.wav");
 bgm.loop = true;
 bgm.volume = 0.4;
 
-export function playBGM() {
+export function playBGM(): void {
   bgm.play();
 }
 
-export function fadeVolume(target) {
+export function fadeVolume(target: number): void {
   const start = bgm.volume;
   const diff = target - start;
   const steps = 30;
@@ -23,7 +23,7 @@ export function fadeVolume(target) {
 
 const effect2xSound = new Audio("sounds/effect2x.mp3");
 
-export function playEffect2xCutinSound() {
+export function playEffect2xCutinSound(): void {
   effect2xSound.currentTime = 0;
   effect2xSound.play();
 }
